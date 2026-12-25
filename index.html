@@ -1,0 +1,59 @@
+<!doctype html><html lang="ta"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f3a5f"><title>சபைப் பாடல்கள்</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#17202b;--line:#d8dee6;--brand:#1f3a5f}
+@media(prefers-color-scheme:dark){:root{--bg:#101722;--ink:#eef2f7;--line:#2c3848}}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.7 "Noto Sans Tamil",system-ui,sans-serif}
+header{background:var(--brand);color:#fff;padding:14px 16px;font-size:1.3rem;font-weight:700}
+main{max-width:640px;margin:auto;padding:16px}
+input{box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.row{display:flex;gap:14px;width:100%;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line)}
+.row b{min-width:2.2em}
+#text{white-space:pre-line}
+#tabs{display:flex;gap:8px;margin-bottom:12px}
+#tabs button{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px 4px}
+#tabs button[aria-pressed=true]{background:var(--brand);color:#fff}
+.tools button{border:1px solid var(--line);border-radius:8px;padding:4px 14px;margin-right:8px}
+</style></head><body>
+<header>சபைப் பாடல்கள்</header>
+<main>
+<div id="listView"><div id="tabs"></div><input id="q" type="search" placeholder="எண் அல்லது தலைப்பைத் தேடுங்கள்" aria-label="தேடல்"><div id="list"></div></div>
+<div id="songView" hidden><div class="tools"><button id="back">பின்செல்</button><button id="small">அ-</button><button id="big">அ+</button></div><h2 id="title"></h2><div id="text"></div></div>
+</main>
+<script src="songs.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let size=18;
+const CATS={carol:'கரோல் பாடல்கள்',special:'சிறப்புப் பாடல்கள்',hymn:'பாமாலைகள்'};
+let cat=sessionStorage.cat||'carol';
+const id=s=>'#'+s.cat+'-'+s.number;
+for(const k in CATS){
+  const b=document.createElement('button');b.textContent=CATS[k];b.dataset.k=k;
+  b.onclick=()=>{cat=sessionStorage.cat=k;draw()};$('tabs').append(b);
+}
+function draw(){
+  const q=$('q').value.trim().toLowerCase();
+  $('list').textContent='';
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===cat);
+  SONGS.filter(s=>s.cat===cat&&(s.number+' '+s.title+' '+s.text).toLowerCase().includes(q)).sort((a,b)=>a.number-b.number).forEach(s=>{
+    const b=document.createElement('button');b.className='row';
+    const n=document.createElement('b');n.textContent=s.number;
+    b.append(n,s.title);b.onclick=()=>location.hash=id(s);$('list').append(b);
+  });
+  if(!$('list').children.length)$('list').textContent='பாடல் இல்லை';
+}
+function show(){
+  const s=SONGS.find(x=>id(x)===location.hash);
+  $('songView').hidden=!s;$('listView').hidden=!!s;
+  if(s){$('title').textContent=s.number+'. '+s.title;$('text').textContent=s.text;scrollTo(0,0)}
+}
+$('q').oninput=draw;
+$('back').onclick=()=>location.hash='';
+$('big').onclick=()=>$('text').style.fontSize=(size=Math.min(34,size+2))+'px';
+$('small').onclick=()=>$('text').style.fontSize=(size=Math.max(14,size-2))+'px';
+onhashchange=show;draw();show();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
